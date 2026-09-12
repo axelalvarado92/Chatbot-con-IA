@@ -10,12 +10,6 @@ def calcular_estado_lead(
         if memory.get(k)
     )
 
-    base_complete = (
-        filled == len(required_fields)
-    )
-
-    budget_status = memory.get("budget_status")
-
     base_complete = all(
         memory.get(field)
         for field in required_fields

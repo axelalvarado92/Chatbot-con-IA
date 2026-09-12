@@ -3,46 +3,11 @@ import re
 from decimal import Decimal
 # --- UTILIDADES ---
 
-def detectar_tipo_usuario(texto):
-    t = texto.lower()
-
-    if any(p in t for p in [
-        "soy proveedor",
-        "quiero ofrecer",
-        "quiero vender",
-        "colaboración",
-        "colaborar",
-        "partner",
-        "alianza",
-        "represento",
-        "hotel",
-        "operador",
-        "mayorista",
-        "agencia de viajes",
-        "proveedor"]):
-        return "proveedor"
-
-    if any(p in t for p in ["ya viaje", "ya viajé", "cliente", "viaje con ustedes", "compré", "compre"]):
-        return "cliente"
-
-    return "lead"
-
 def convert_decimals(obj):
     if isinstance(obj, list): return [convert_decimals(i) for i in obj]
     elif isinstance(obj, dict): return {k: convert_decimals(v) for k, v in obj.items()}
     elif isinstance(obj, Decimal): return int(obj) if obj % 1 == 0 else float(obj)
     return obj
-
-def detectar_pais(texto):
-    t = texto.lower()
-
-    if any(p in t for p in ["argentina", "argentino", "arg"]):
-        return "Argentina"
-
-    if any(p in t for p in ["españa", "español", "espania", "espańa"]):
-        return "España"
-
-    return "No definido"
 
 def extraer_telefono(texto):
 
@@ -55,28 +20,38 @@ def extraer_telefono(texto):
 
     return None
 
-def normalizar_extracciones(extracted, user_question):
-    print(f"=== NORMALIZAR input: extracted={extracted}, question={user_question}")
-    texto = user_question.lower().strip()
+def normalizar_extracciones(
+    extracted,
+    user_question
+):
 
-    # Teléfonos
-    telefono = extraer_telefono(user_question)
+    print(
+        f"=== NORMALIZAR input: "
+        f"extracted={extracted}, "
+        f"question={user_question}"
+    )
+
+    telefono = extraer_telefono(
+        user_question
+    )
+
     if telefono:
         extracted["phone_contact"] = telefono
 
-    # Números escritos en texto
-    numeros_texto = {
-        "uno": 1, "una": 1, "dos": 2, "tres": 3, "cuatro": 4,
-        "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10
-    }
+    print(
+        f"=== NORMALIZAR output: "
+        f"extracted={extracted}"
+    )
 
-    print(f"=== NORMALIZAR output: extracted={extracted}")
-    
     return extracted
 
 
-
-def calcular_estado_presupuesto(destination, people, budget):
+def calcular_estado_presupuesto(
+    destination,
+    people,
+    budget,
+    budget_ranges
+):
 
     if not destination or not people or not budget:
         return None
@@ -99,20 +74,7 @@ def calcular_estado_presupuesto(destination, people, budget):
 
         viajeros = int(people)
 
-        MIN_BUDGETS = {
-            "china": 5000,
-            "japon": 6000,
-            "japón": 6000,
-            "egipto": 3500,
-            "turquia": 4000,
-            "turquía": 4000,
-            "grecia": 4000,
-            "españa": 4500,
-            "espana": 4500,
-            "italia": 4500
-        }
-
-        minimo_persona = MIN_BUDGETS.get(destino)
+        minimo_persona = budget_ranges.get(destino)
 
         if not minimo_persona:
             return None

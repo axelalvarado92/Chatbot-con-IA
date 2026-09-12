@@ -15,10 +15,6 @@ from service.app_config_service import (
     cargar_settings
 )
 
-from service.user_type_service import (
-    validar_tipo_usuario
-)
-
 from service.ai_service import (
     obtener_respuesta_ai,
 )
@@ -38,8 +34,6 @@ from service.request_service import (
 from service.helpers import (
     convert_decimals,
     extraer_telefono,
-    detectar_pais,
-    detectar_tipo_usuario,
     normalizar_extracciones,
     calcular_estado_presupuesto,
     formatear_historial
@@ -198,7 +192,8 @@ def lambda_handler(event, context):
     
                     memory = obtener_memoria(
                         table,
-                        chat_id
+                        user_id,
+                        business_config
                     )
                 
                     memory = pausar_bot(
@@ -224,7 +219,8 @@ def lambda_handler(event, context):
     
                     memory = obtener_memoria(
                         table,
-                        chat_id
+                        chat_id,
+                        business_config
                     )
                 
                     memory = activar_bot(
@@ -320,7 +316,8 @@ def lambda_handler(event, context):
         memory = preparar_contexto_usuario(
             table=table,
             user_id=user_id,
-            user_question=user_question
+            user_question=user_question,
+            business_config=business_config
         )
         
         print(
@@ -374,21 +371,6 @@ def lambda_handler(event, context):
         )
         
         faltantes_texto = ", ".join(faltantes)
-
-        # FILTRO DE TIPO DE USUARIO
-        mensaje = validar_tipo_usuario(
-            memory,
-            channel,
-            business_config
-        )
-        
-        if mensaje:
-            return {
-                "statusCode": 200,
-                "body": json.dumps({
-                    "answer": mensaje
-                })
-            }
         
     # =====================================================
     # 4. Validaciones previas al procesamiento
@@ -474,6 +456,7 @@ def lambda_handler(event, context):
             required_fields=required_fields,
             optional_fields=optional_fields,
             channel=channel,
+            business_config=business_config,
         )
 
         extracted = ai_response.get("extracted_data", {})

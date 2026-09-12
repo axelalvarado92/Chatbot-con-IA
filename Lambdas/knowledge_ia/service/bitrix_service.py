@@ -16,6 +16,11 @@ def enviar_lead_bitrix(
             "crm",
             {}
         )
+
+        field_mapping = crm_config.get(
+            "field_mapping",
+            {}
+        )
         
         mapa_destinos = crm_config.get(
             "destination_mapping",
@@ -29,23 +34,37 @@ def enviar_lead_bitrix(
         
         dest_mem = str(memory.get("destination", "")).lower().strip()
         orig_mem = str(memory.get("country", "")).lower().strip()
-        id_destino = mapa_destinos.get(dest_mem, "1213")
+        id_destino = mapa_destinos.get(dest_mem)
         id_origen = mapa_origenes.get(orig_mem, "")
         temp_history = memory.get("history", []) + [
             {"user": user_question, "assistant": ai_response.get("answer")}
         ]
+
         charla_texto = formatear_historial(
             temp_history,
             business_config["assistant_name"]
         )
+
         fields = {
             "TITLE": f"{business_config['company_name']} - {user_id}",
-            "OPPORTUNITY": memory.get("budget"),
-            "UF_CRM_1729943385206": id_destino,
-            "UF_CRM_1729072409973": id_origen,
             "DESCRIPTION": charla_texto,
             "COMMENTS": charla_texto
         }
+        
+        budget_field = field_mapping.get("budget")
+        
+        if budget_field and memory.get("budget") is not None:
+            fields[budget_field] = memory.get("budget")
+        
+        destination_field = field_mapping.get("destination")
+        origin_field = field_mapping.get("origin")
+        
+        if destination_field and id_destino:
+            fields[destination_field] = id_destino
+        
+        if origin_field and id_origen:
+            fields[origin_field] = id_origen
+
         if memory.get("budget_unknown"):
             fields["COMMENTS"] += "\n\nPresupuesto: NO DEFINIDO POR EL CLIENTE"
         if memory.get("phone_contact"):
@@ -53,9 +72,11 @@ def enviar_lead_bitrix(
                 "VALUE": memory.get("phone_contact"),
                 "VALUE_TYPE": "WORK"
             }]
+
         bitrix_payload = {
             "fields": fields
         }
+
         try:
             res = requests.post(f"{BITRIX_WEBHOOK}crm.lead.add.json", json=bitrix_payload, timeout=15)
             new_id = res.json().get("result")

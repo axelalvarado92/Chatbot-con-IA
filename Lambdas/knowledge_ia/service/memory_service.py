@@ -1,32 +1,69 @@
 from service.helpers import convert_decimals
+import datetime
 
-def obtener_memoria(table, user_id):
-    response = table.get_item(Key={"user_id": user_id})
+def obtener_memoria(
+    table,
+    user_id,
+    business_config
+):
 
-    memory = response.get("Item", {
+    response = table.get_item(
+        Key={"user_id": user_id}
+    )
+
+    if "Item" in response:
+        memory = response["Item"]
+    
+        user_type_config = business_config.get(
+            "user_type_management",
+            {}
+        )
+    
+        if not user_type_config.get("enabled", False):
+            memory.pop("user_type", None)
+    
+        return memory
+
+    required_fields = business_config.get(
+        "required_fields",
+        []
+    )
+
+    optional_fields = business_config.get(
+        "optional_fields",
+        []
+    )
+
+    memory = {
         "user_id": user_id,
-        "destination": None,
-        "people": None,
-        "date": None,
-        "budget": None,
+
         "lead_status": "cold",
+
         "history": [],
-        "email": None,
-        "country": "No definido",
+
         "lead_sent": False,
         "lead_id": None,
-    
+
         "conversation_owner": "bot",
         "last_human_interaction": None,
-    
+
         "user_type": None,
         "phone_contact": None,
-        "budget_status": None,
-        "budget_known": False,
+
         "name": None,
+
         "policy": None,
         "bot_disabled_until": None,
-    })
+
+        "campos_rechazados": []
+    }
+
+    for campo in required_fields:
+        memory[campo] = None
+
+    for campo in optional_fields:
+        if campo not in memory:
+            memory[campo] = None
 
     return memory
 
@@ -55,17 +92,31 @@ def sincronizar_memoria(
             if key == "phone_contact" and channel == "whatsapp":
                 continue
             memory[key] = val
+
+    if memory.get("budget") is not None:
+        memory["budget_known"] = True
     
     # Leer inteligencia del modelo desde ai_response (ahora limpio, no desde extracted)
     if ai_response:
+
         if ai_response.get("intent"):
             memory["last_intent"] = ai_response["intent"]
+
         if ai_response.get("confidence"):
             memory["last_confidence"] = ai_response["confidence"]
+
+        if ai_response.get("user_type"):
+           memory["user_type"] = ai_response["user_type"]
+
         if ai_response.get("next_action"):
             memory["last_next_action"] = ai_response["next_action"]
+
+        if ai_response.get("next_action") == "derivar_humano":
+            memory["conversation_owner"] = "human"
+            memory["last_human_interaction"] = datetime.utcnow().isoformat()
+
         if ai_response.get("reasoning"):
-            memory["last_reasoning"] = ai_response["reasoning"]
+            memory["last_reasoning"] = ai_response["reasoning"]    
     
     # Guardar historial de next_actions para detectar ciclos (opcional pero útil)
         if "next_actions_history" not in memory:

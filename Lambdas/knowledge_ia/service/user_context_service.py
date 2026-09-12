@@ -1,5 +1,5 @@
 from service.memory_service import obtener_memoria
-from service.helpers import detectar_tipo_usuario, detectar_pais
+
 
 def detectar_rechazos(user_question, memory):
     texto = user_question.lower().strip()
@@ -36,27 +36,19 @@ def detectar_rechazos(user_question, memory):
 def preparar_contexto_usuario(
     table,
     user_id,
-    user_question
+    user_question,
+    business_config
 ):
 
     memory = obtener_memoria(
         table,
-        user_id
+        user_id,
+        business_config
     )
 
-    nuevo_tipo = detectar_tipo_usuario(user_question)
-
-    if nuevo_tipo != "lead":
-        memory["user_type"] = nuevo_tipo
-
-    elif not memory.get("user_type"):
-        memory["user_type"] = "lead"
-
-    pais_det = detectar_pais(user_question)
-
-    if pais_det != "No definido":
-        memory["country"] = pais_det
-
-    memory = detectar_rechazos(user_question, memory)
+    memory = detectar_rechazos(
+        user_question,
+        memory
+    )
 
     return memory

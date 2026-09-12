@@ -23,6 +23,7 @@ def obtener_respuesta_ai(
     required_fields,
     optional_fields,
     channel,
+    business_config,
 ):
     
     safe_memory = convert_decimals(memory)
@@ -36,10 +37,21 @@ def obtener_respuesta_ai(
         faltantes_texto.split(", ") if faltantes_texto else []
     )
     
+    user_type_config = business_config.get(
+        "user_type_management",
+        {}
+    )
+    
     json_extraccion = construir_json_extraccion(
         prompt_config,
         required_fields,
         optional_fields,
+        user_type_config,
+    )
+
+    user_type_config = business_config.get(
+        "user_type_management",
+        {}
     )
     
     system_prompt = construir_system_prompt(
@@ -51,6 +63,7 @@ def obtener_respuesta_ai(
         memory=memory,
         json_extraccion=json_extraccion,
         channel=channel,
+        user_type_config=user_type_config,
     )
 
     messages_to_send = [{"role": "system", "content": system_prompt}]

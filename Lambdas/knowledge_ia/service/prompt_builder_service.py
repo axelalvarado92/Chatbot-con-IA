@@ -48,6 +48,7 @@ def construir_system_prompt(
     memory,
     json_extraccion,
     channel,
+    user_type_config,
 ):
 
     # 1. Armar textos de intenciones y acciones
@@ -55,11 +56,13 @@ def construir_system_prompt(
     next_actions = prompt_config.get("next_actions", {})
     intent_behavior = prompt_config.get("intent_behavior", {})
     handoff_rules = prompt_config.get("handoff_rules",[])
+    user_types = user_type_config.get("types",[])
     
     intents_text = "\n".join([f'- {k}: {v}' for k, v in intents.items()])
     next_actions_text = "\n".join([f'- {k}: {v}' for k, v in next_actions.items()])
     intent_behavior_text = "\n".join([f"- {k}: {v}" for k, v in intent_behavior.items()])
     handoff_rules_text = "\n".join(f"- {rule}"for rule in handoff_rules)
+    user_types_text = "\n".join(f"- {tipo}"for tipo in user_types)
     
 
     # 2. Armar ejemplos para el prompt
@@ -89,6 +92,9 @@ CONOCIMIENTO DEL NEGOCIO:
 
 MEMORIA CLIENTE:
 {safe_memory}
+
+TIPOS DE USUARIO CONFIGURADOS:
+{user_types_text}
 
 DATOS YA OBTENIDOS:
 {datos_obtenidos}
@@ -139,8 +145,11 @@ RESPONDE SIEMPRE EN JSON:
 def construir_json_extraccion(
     prompt_config,
     required_fields,
-    optional_fields
+    optional_fields,
+    user_type_config
 ):
+
+    
     
     # Schema de extracted_data con los campos que ya tenías
     extracted = {
@@ -161,11 +170,29 @@ def construir_json_extraccion(
     intents_str = " | ".join(intents) if intents else "proporcionar_dato | consultar | rechazar"
     next_actions_str = " | ".join(next_actions) if next_actions else "continue_collecting | ask_destination"
 
+    user_types = user_type_config.get(
+            "types",
+            []
+        )
+        
+    user_types_str = (
+            " | ".join(user_types)
+            if user_types
+            else "null"
+        )
+
+    user_type_instruction = (
+        f"clasificá al usuario solamente si corresponde a uno de estos tipos: {user_types_str}"
+        if user_type_config.get("enabled", False)
+        else "no clasifiques al usuario; devolvé null"
+    )
+
     # JSON de ejemplo que va al prompt
     schema = {
         "answer": "tu respuesta conversacional para el usuario",
         "extracted_data": extracted,
         "intent": f"una de: {intents_str}",
+        "user_type": user_type_instruction,
         "confidence": "high | low",
         "next_action": f"una de: {next_actions_str}",
         "reasoning": "breve explicación de por qué elegiste esta intención y acción"

@@ -42,6 +42,11 @@ def aplicar_reglas_presupuesto(
         "budget_fields",
         {}
     )
+
+    budget_ranges = rules.get(
+        "budget_ranges",
+        {}
+    )
     
     destination_field = fields.get(
         "destination",
@@ -95,7 +100,7 @@ def aplicar_reglas_presupuesto(
             "Uno de nuestros asesores se comunicará contigo lo antes posible para ayudarte a evaluar opciones y presupuesto para tu viaje."
         )
 
-        ai_response["next_action"] = "delegate_human"
+        ai_response["next_action"] = "derivar_humano"
 
     texto_normalizado = user_question.lower().strip()
     if (
@@ -119,7 +124,8 @@ def aplicar_reglas_presupuesto(
     memory["budget_status"] = calcular_estado_presupuesto(
         memory.get(destination_field),
         memory.get(people_field),
-        memory.get(budget_field)
+        memory.get(budget_field),
+        budget_ranges
     )
     print("DESTINO:", memory.get(destination_field))
     print("PERSONAS:", memory.get(people_field))
@@ -152,6 +158,6 @@ def aplicar_reglas_presupuesto(
             "Un asesor se comunicará contigo lo antes posible."
         )
 
-        ai_response["next_action"] = "delegate_human"
+        ai_response["next_action"] = "derivar_humano"
 
     return memory 

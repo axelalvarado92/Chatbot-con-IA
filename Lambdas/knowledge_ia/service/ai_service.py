@@ -42,6 +42,11 @@ def obtener_respuesta_ai(
         {}
     )
     
+    user_type_config = business_config.get(
+        "user_type_management",
+        {}
+    )
+    
     json_extraccion = construir_json_extraccion(
         prompt_config,
         required_fields,
@@ -49,9 +54,14 @@ def obtener_respuesta_ai(
         user_type_config,
     )
 
-    user_type_config = business_config.get(
-        "user_type_management",
+    business_rules = business_config.get(
+        "business_rules",
         {}
+    )
+    
+    budget_validation_enabled = business_rules.get(
+        "budget_validation",
+        False
     )
     
     system_prompt = construir_system_prompt(
@@ -64,6 +74,7 @@ def obtener_respuesta_ai(
         json_extraccion=json_extraccion,
         channel=channel,
         user_type_config=user_type_config,
+        budget_validation_enabled=budget_validation_enabled,
     )
 
     messages_to_send = [{"role": "system", "content": system_prompt}]

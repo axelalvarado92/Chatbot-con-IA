@@ -31,14 +31,45 @@ variable "bitrix_webhook_url" {
   
 }
 
-variable "business_type" {
-    description = "Tipo de negocio"
-    type = string
-    
-}
-
 variable "client_name" {
     description = "Nombre del cliente o empresa"
     type = string
     
 }
+
+variable "whatcrm_instance" {
+    description = "Instancia de WhatCRM"
+    type = string
+      
+}
+
+variable "whatcrm_token" {
+    description = "Token de WhatCRM"
+    type = string
+      
+}
+
+variable "debug_whatsapp" {
+    description = "Habilitar modo de depuración para WhatsApp"
+    type = bool
+    default = false
+}
+
+variable "send_whatsapp_messages" {
+    description = "Habilitar el envío de mensajes de WhatsApp"
+    type = bool
+    default = true
+}
+
+variable "force_destroy_audit_bucket" {
+    description = "Indica si se debe forzar la destrucción del bucket de auditoría"
+    type = bool
+    default = false
+}
+
+variable "force_destroy_assets_bucket" {
+    description = "Indica si se debe forzar la destrucción del bucket de assets"
+    type = bool
+    default = false
+}
+

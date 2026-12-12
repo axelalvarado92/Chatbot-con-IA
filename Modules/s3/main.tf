@@ -1,7 +1,7 @@
 resource "aws_s3_bucket" "bucket_knowledge" {
     bucket = var.bucket_name
 
-    force_destroy = true
+    force_destroy = var.force_destroy
 
     tags = var.tags
   

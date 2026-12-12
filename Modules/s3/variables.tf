@@ -39,3 +39,9 @@ variable "business_file_path" {
     description = "La ruta local del archivo de configuración de negocio para subir a s3"
     type = string
 }
+
+variable "force_destroy" {
+    description = "Indica si se debe forzar la destrucción del bucket s3"
+    type = bool
+    default = false
+}

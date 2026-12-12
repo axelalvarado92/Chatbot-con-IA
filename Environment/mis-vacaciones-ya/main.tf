@@ -9,7 +9,8 @@ resource "aws_s3_bucket" "audit" {
 module "s3" {
     source      = "../../Modules/s3"
     bucket_name = "${var.client_name}-${var.environment}-assets-47148"
-    
+    force_destroy = var.force_destroy_assets_bucket
+
     # Configuramos el archivo desde la nueva carpeta assets
     knowledge_file_name = "knowledge.json"
     knowledge_file_path = "${path.root}/../../assets/${var.client_name}/knowledge.json"
@@ -19,6 +20,7 @@ module "s3" {
 
     business_file_name = "business.json"
     business_file_path = "${path.root}/../../assets/${var.client_name}/business.json"
+
 
     tags = {
         Environment = var.client_name

@@ -68,6 +68,9 @@ def aplicar_reglas_presupuesto(
         "budget"
     )
 
+    if memory.get(budget_field) is not None:
+        memory["budget_unknown"] = False
+
     puede_pedir_telefono = (
         policy.get("ask_phone", False)
         and channel != "whatsapp"

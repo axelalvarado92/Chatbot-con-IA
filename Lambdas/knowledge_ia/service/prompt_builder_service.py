@@ -47,8 +47,8 @@ def construir_system_prompt(
     datos_faltantes,
     memory,
     json_extraccion,
-    channel,
     user_type_config,
+    budget_validation_enabled=False,
 ):
 
     # 1. Armar textos de intenciones y acciones
@@ -84,6 +84,14 @@ def construir_system_prompt(
     # 3. Armar el resto de secciones
     secciones_prompt = construir_secciones_prompt(prompt_config)
 
+    budget_context = ""
+
+    if budget_validation_enabled:
+        budget_context = (
+            f"ESTADO PRESUPUESTO:\n"
+            f"{memory.get('budget_status')}\n"
+        )
+
     return f"""
 CONOCIMIENTO DEL NEGOCIO:
 {agency_knowledge}
@@ -102,8 +110,7 @@ DATOS YA OBTENIDOS:
 INFORMACIÓN QUE AÚN NO TENEMOS (contexto de referencia):
 {datos_faltantes}
 
-ESTADO PRESUPUESTO:
-{memory.get("budget_status")}
+{budget_context}
 
 CANAL ACTUAL:
 {channel}

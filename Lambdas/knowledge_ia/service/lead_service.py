@@ -22,8 +22,6 @@ def calcular_estado_lead(
         if (
             (filled == len(required_fields) and memory.get("phone_contact") and policy["require_phone_for_hot"])
             or
-            (base_complete and memory.get("budget_unknown") and memory.get("phone_contact") and policy["require_phone_for_hot"])
-            or
             (base_complete and not policy["require_phone_for_hot"])
         ):
             new_status = "hot"

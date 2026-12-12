@@ -220,8 +220,7 @@ def procesar_comando_admin(
 
     elif comando == "#bot horario":
 
-        business = business_config
-        horario = business.get("working_hours", {})
+        horario = business_config.get("working_hours", {})
     
         dias = [
             ("monday", "Lunes"),
@@ -242,7 +241,7 @@ def procesar_comando_admin(
         respuesta = (
             "🕒 Horario configurado\n\n"
             f"Estado: {estado}\n"
-            f"🌍 Zona horaria: {business.get('timezone', 'UTC')}\n\n"
+            f"🌍 Zona horaria: {business_config.get('timezone', 'UTC')}\n\n"
         )
     
         for clave, nombre in dias:

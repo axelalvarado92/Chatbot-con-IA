@@ -4,14 +4,15 @@ from zoneinfo import ZoneInfo
 
 def esta_en_horario_laboral(business_config):
 
-    business = business_config.get("business", {})
-
-    horario = business.get("working_hours", {})
+    horario = business_config.get(
+        "working_hours",
+        {}
+    )
 
     if not horario.get("enabled", False):
         return True
 
-    timezone = business.get(
+    timezone = business_config.get(
         "timezone",
         "UTC"
     )
@@ -31,14 +32,13 @@ def esta_en_horario_laboral(business_config):
     ]
 
     dia = dias[ahora.weekday()]
-
     horario_dia = horario.get(dia)
 
     if horario_dia is None:
         return False
-    
+
     hora_actual = ahora.strftime("%H:%M")
-    
+
     return (
         horario_dia["start"]
         <= hora_actual

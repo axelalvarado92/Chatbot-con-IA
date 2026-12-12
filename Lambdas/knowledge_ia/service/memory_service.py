@@ -11,6 +11,26 @@ def obtener_memoria(
         Key={"user_id": user_id}
     )
 
+    lead_management = business_config.get(
+            "lead_management",
+            {}
+        )
+
+    lead_management_enabled = lead_management.get(
+            "enabled",
+            False
+        )
+    
+    business_rules = business_config.get(
+        "business_rules",
+        {}
+    )
+    
+    budget_validation_enabled = business_rules.get(
+        "budget_validation",
+        False
+    )
+
     if "Item" in response:
         memory = response["Item"]
     
@@ -21,6 +41,13 @@ def obtener_memoria(
     
         if not user_type_config.get("enabled", False):
             memory.pop("user_type", None)
+        
+        if not lead_management_enabled:
+            memory.pop("lead_status", None)
+
+        if not budget_validation_enabled:
+            memory.pop("budget_unknown", None)
+            memory.pop("budget_status", None)
     
         return memory
 
@@ -36,8 +63,6 @@ def obtener_memoria(
 
     memory = {
         "user_id": user_id,
-
-        "lead_status": "cold",
 
         "history": [],
 
@@ -57,6 +82,9 @@ def obtener_memoria(
 
         "campos_rechazados": []
     }
+
+    if lead_management_enabled:
+        memory["lead_status"] = "cold"
 
     for campo in required_fields:
         memory[campo] = None
@@ -92,9 +120,6 @@ def sincronizar_memoria(
             if key == "phone_contact" and channel == "whatsapp":
                 continue
             memory[key] = val
-
-    if memory.get("budget") is not None:
-        memory["budget_known"] = True
     
     # Leer inteligencia del modelo desde ai_response (ahora limpio, no desde extracted)
     if ai_response:
@@ -135,7 +160,8 @@ def guardar_memoria(
     new_status
 ):
 
-    memory["lead_status"] = new_status
+    if new_status is not None:
+        memory["lead_status"] = new_status
 
     history = memory.get("history", [])
 

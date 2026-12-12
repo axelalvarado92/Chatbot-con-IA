@@ -420,10 +420,8 @@ def lambda_handler(event, context):
             channel == "whatsapp"
             and not esta_en_horario_laboral(business_config)
         ):
-        
-            business = business_config.get("business", {})
 
-            respuesta = business.get(
+            respuesta = business_config.get(
                 "outside_hours_message",
                 "🕒 En este momento estamos fuera de nuestro horario de atención."
             )

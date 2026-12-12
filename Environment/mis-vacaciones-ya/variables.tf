@@ -67,3 +67,9 @@ variable "force_destroy_audit_bucket" {
     default = false
 }
 
+variable "force_destroy_assets_bucket" {
+    description = "Indica si se debe forzar la destrucción del bucket de assets"
+    type = bool
+    default = false
+}
+

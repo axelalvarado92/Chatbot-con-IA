@@ -31,6 +31,16 @@ def obtener_memoria(
         False
     )
 
+    rejection_config = business_config.get(
+        "rejection_detection",
+        {}
+    )
+    
+    rejection_detection_enabled = rejection_config.get(
+        "enabled",
+        False
+    )
+
     if "Item" in response:
         memory = response["Item"]
     
@@ -48,6 +58,9 @@ def obtener_memoria(
         if not budget_validation_enabled:
             memory.pop("budget_unknown", None)
             memory.pop("budget_status", None)
+
+        if not rejection_detection_enabled:
+            memory.pop("campos_rechazados", None)
     
         return memory
 
@@ -80,8 +93,10 @@ def obtener_memoria(
         "policy": None,
         "bot_disabled_until": None,
 
-        "campos_rechazados": []
     }
+
+    if rejection_detection_enabled:
+        memory["campos_rechazados"] = []
 
     if lead_management_enabled:
         memory["lead_status"] = "cold"

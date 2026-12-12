@@ -428,6 +428,13 @@ def lambda_handler(event, context):
             if respuesta:
                 return respuesta
 
+            return {
+                "statusCode": 200,
+                "body": json.dumps({
+                    "answer": "Comando no reconocido. Utiliza #bot help para consultar los comandos disponibles."
+                })
+            }
+
         if memory.get("conversation_owner") == "human":
 
             print("Conversación bajo atención humana.")

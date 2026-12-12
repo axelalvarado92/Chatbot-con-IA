@@ -110,8 +110,6 @@ def procesar_comando_admin(
             else "DESACTIVADO ⛔"
         )
     
-        admin = config.get("admin_phone") or "No registrado"
-    
         respuesta = (
             f"🤖 Estado: {estado}\n"
         )
@@ -189,7 +187,6 @@ def procesar_comando_admin(
     
             "💬 CONVERSACIÓN ACTUAL\n"
             "• #chat off\n"
-            "• #chat off 30\n"
             "• #chat on\n\n"
             "• #chat status\n\n"
     
@@ -197,10 +194,6 @@ def procesar_comando_admin(
             "• #bot horario\n"
             "• #bot horario on\n"
             "• #bot horario off\n\n"
-    
-            "⚙️ OTROS\n"
-            "• #bot reload\n"
-            "• #bot stats"
         )
     
         responder_whatsapp(

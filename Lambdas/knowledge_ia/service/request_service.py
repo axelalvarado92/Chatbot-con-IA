@@ -56,23 +56,21 @@ def _parse_whatsapp(body, business_config):
         return None
 
     chat_id = mensaje.get("chatId")
-
-    if es_admin:
-        user_id = mensaje.get("from")
-    else:
-        user_id = chat_id
-
+    sender_id = mensaje.get("from")
+    
     return {
-
+    
         "channel": "whatsapp",
-
+    
         "policy": business_config["channels"]["whatsapp"],
-
-        "user_id": user_id,
-
+    
+        "user_id": chat_id,
+    
         "chat_id": chat_id,
-
+    
+        "sender_id": sender_id,
+    
         "question": mensaje.get("body"),
-
+    
         "is_admin_command": es_admin
     }

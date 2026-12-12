@@ -44,14 +44,17 @@ def puede_responder(memory, config, channel):
 
 def es_administrador(user_id, config):
 
+    if not user_id:
+        return False
+
     numero = user_id.split("@")[0]
 
-    admin = config.get("admin_phone")
+    administradores = config.get("admin_phone", [])
 
-    if admin and numero == admin:
-        return True
+    if isinstance(administradores, str):
+        administradores = [administradores]
 
-    return False
+    return numero in administradores
 
 def es_comando_admin(texto):
     if not texto:

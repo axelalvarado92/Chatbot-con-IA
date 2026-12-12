@@ -189,10 +189,10 @@ def lambda_handler(event, context):
                 days = body.get("days", 15)
                 
                 if action == "pause":
-    
+
                     memory = obtener_memoria(
                         table,
-                        user_id,
+                        chat_id,
                         business_config
                     )
                 
@@ -290,6 +290,7 @@ def lambda_handler(event, context):
             policy = request["policy"]
             user_id = request["user_id"]
             chat_id = request["chat_id"]
+            sender_id = request.get("sender_id")
             user_question = request["question"]
             
             print(f"Canal: {channel}")
@@ -326,10 +327,21 @@ def lambda_handler(event, context):
             flush=True
         )
         
+        conversation_owner_before = memory.get("conversation_owner")
+
         memory = verificar_timeout_conversacion(
             memory,
             business_config
         )
+        
+        if (
+            conversation_owner_before == "human"
+            and memory.get("conversation_owner") == "bot"
+        ):
+            guardar_estado_chat(
+                table,
+                memory
+            )
         
         chat_pausado = bot_esta_pausado(memory)
         
@@ -384,13 +396,25 @@ def lambda_handler(event, context):
             channel == "whatsapp"
             and es_comando_admin(user_question)
         ):
+        
+            if not es_administrador(sender_id, config):
+        
+                print("COMANDO ADMINISTRATIVO NO AUTORIZADO")
+        
+                return {
+                    "statusCode": 200,
+                    "body": json.dumps({
+                        "status": "unauthorized"
+                    })
+                }
+        
             print(">>> ENTRANDO A PROCESAR_COMANDO_ADMIN <<<")
-
+        
             respuesta = procesar_comando_admin(
                 memory=memory,
                 table=table,
                 comando=user_question,
-                user_id=user_id,
+                user_id=sender_id,
                 config=config,
                 config_table=config_table,
                 business_config=business_config,
@@ -399,12 +423,22 @@ def lambda_handler(event, context):
                 send_messages=SEND_WHATSAPP_MESSAGES,
                 instance=WHATCRM_INSTANCE,
                 token=WHATCRM_TOKEN,
-
             )
-            
+        
             if respuesta:
                 return respuesta
-            
+
+        if memory.get("conversation_owner") == "human":
+
+            print("Conversación bajo atención humana.")
+        
+            return {
+                "statusCode": 200,
+                "body": json.dumps({
+                    "status": "human_handoff"
+                })
+            }
+
         if not puede_responder(memory, config, channel):
 
             print("Bot deshabilitado para esta conversación.")

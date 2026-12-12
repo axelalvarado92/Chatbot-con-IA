@@ -1,5 +1,5 @@
 from service.helpers import convert_decimals
-import datetime
+from datetime import datetime
 
 def obtener_memoria(
     table,

@@ -54,6 +54,8 @@ def obtener_memoria(
         
         if not lead_management_enabled:
             memory.pop("lead_status", None)
+            memory.pop("lead_sent", None)
+            memory.pop("lead_id", None)
 
         if not budget_validation_enabled:
             memory.pop("budget_unknown", None)
@@ -79,9 +81,6 @@ def obtener_memoria(
 
         "history": [],
 
-        "lead_sent": False,
-        "lead_id": None,
-
         "conversation_owner": "bot",
         "last_human_interaction": None,
 
@@ -100,6 +99,8 @@ def obtener_memoria(
 
     if lead_management_enabled:
         memory["lead_status"] = "cold"
+        memory["lead_sent"] = False
+        memory["lead_id"] = None
 
     for campo in required_fields:
         memory[campo] = None

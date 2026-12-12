@@ -32,19 +32,31 @@ def calcular_estado_lead(
 
     return new_status
 
-def obtener_campos_faltantes(memory, required_fields):
+def obtener_campos_faltantes(
+    memory,
+    required_fields,
+    business_config
+):
 
-    # =====================================================
-    # CONTEXTO CONVERSACIONAL
-    # =====================================================
-
-    last_intent = memory.get(
-        "last_intent",
-        "proporcionar_dato"
-    )
+    last_intent = memory.get("last_intent")
 
     campos_rechazados = memory.get(
         "campos_rechazados",
+        []
+    )
+
+    field_deferral = business_config.get(
+        "field_deferral",
+        {}
+    )
+
+    field_deferral_enabled = field_deferral.get(
+        "enabled",
+        False
+    )
+
+    deferral_rules = field_deferral.get(
+        "rules",
         []
     )
 
@@ -56,18 +68,26 @@ def obtener_campos_faltantes(memory, required_fields):
         if memory.get(campo):
             continue
 
-        # Si el usuario consultó disponibilidad de este campo,
-        # no lo trates como faltante inmediatamente
-        if (
-            campo == "date"
-            and last_intent == "consultar_disponibilidad"
-        ):
-            continue
-
         # Si el usuario rechazó proporcionar este dato,
-        # no lo vuelvas a solicitar automáticamente
+        # no volver a solicitarlo automáticamente
         if campo in campos_rechazados:
             continue
+
+        # Verificar si existe una regla que postergue
+        # temporalmente la solicitud de este campo
+        if field_deferral_enabled:
+
+            deferred = any(
+                rule.get("field") == campo
+                and (
+                    not rule.get("intents")
+                    or last_intent in rule.get("intents", [])
+                )
+                for rule in deferral_rules
+            )
+
+            if deferred:
+                continue
 
         faltantes.append(campo)
 

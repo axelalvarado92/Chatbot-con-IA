@@ -367,7 +367,8 @@ def lambda_handler(event, context):
 
         required_fields, faltantes = obtener_campos_faltantes(
             memory,
-            required_fields
+            required_fields,
+            business_config
         )
         
         faltantes_texto = ", ".join(faltantes)

@@ -35,7 +35,6 @@ from service.helpers import (
     convert_decimals,
     extraer_telefono,
     normalizar_extracciones,
-    calcular_estado_presupuesto,
     formatear_historial
 )
 

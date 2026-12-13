@@ -1,5 +1,4 @@
-from service.helpers import calcular_estado_presupuesto
-
+from service.helpers import evaluar_presupuesto
 
 def aplicar_reglas_negocio(
     memory,
@@ -28,7 +27,6 @@ def aplicar_reglas_negocio(
 
     return memory
     
-    
 def aplicar_reglas_presupuesto(
     memory,
     ai_response,
@@ -37,38 +35,73 @@ def aplicar_reglas_presupuesto(
     rules,
     channel,
 ):
-    
-    fields = rules.get(
-        "budget_fields",
+
+    evaluation = rules.get(
+        "budget_evaluation",
         {}
     )
 
-    budget_ranges = rules.get(
-        "budget_ranges",
-        {}
+    decimal_separator=evaluation.get(
+        "decimal_separator",
+        "."
     )
-    
-    destination_field = fields.get(
-        "destination",
-        "destination"
-    )
-    
-    people_field = fields.get(
-        "people",
-        "people"
-    )
-    
-    date_field = fields.get(
-        "date",
-        "date"
-    )
-    
-    budget_field = fields.get(
-        "budget",
+
+    amount_field = evaluation.get(
+        "amount_field",
         "budget"
     )
 
-    if memory.get(budget_field) is not None:
+    reference_field = evaluation.get(
+        "reference_field"
+    )
+
+    quantity_field = evaluation.get(
+        "quantity_field"
+    )
+
+    required_context_fields = evaluation.get(
+        "required_context_fields",
+        []
+    )
+
+    reference_values = evaluation.get(
+        "reference_values",
+        {}
+    )
+
+    thresholds = evaluation.get(
+        "thresholds",
+        {}
+    )
+
+    amount = memory.get(amount_field)
+
+    amount_missing = (
+        amount is None
+        or (
+            isinstance(amount, str)
+            and not amount.strip()
+        )
+    )
+
+    reference = (
+        memory.get(reference_field)
+        if reference_field
+        else None
+    )
+
+    quantity = (
+        memory.get(quantity_field)
+        if quantity_field
+        else None
+    )
+
+    context_complete = all(
+        memory.get(field)
+        for field in required_context_fields
+    )
+
+    if not amount_missing:
         memory["budget_unknown"] = False
 
     puede_pedir_telefono = (
@@ -76,41 +109,11 @@ def aplicar_reglas_presupuesto(
         and channel != "whatsapp"
     )
 
-    # Business rules
-    if (
-        memory.get(destination_field)
-        and memory.get(people_field)
-        and memory.get(date_field)
-        and memory.get("budget_unknown")
-        and puede_pedir_telefono
-        and not memory.get("phone_contact")
-    ):
-        ai_response["answer"] = (
-            "Entiendo! Si aún no cuentas con un presupuesto definido, "
-            "uno de nuestros asesores puede orientarte sobre costos y opciones disponibles. "
-            "Por favor indícanos un número de teléfono o un correo electrónico y nos pondremos en contacto contigo lo antes posible."
-        )
-
-        ai_response["next_action"] = "request_phone"
-    
-    if (
-        memory.get("budget_unknown")
-        and memory.get("phone_contact")
-    ):
-    
-        ai_response["answer"] = (
-            "Perfecto. Hemos recibido tu número de contacto. "
-            "Uno de nuestros asesores se comunicará contigo lo antes posible para ayudarte a evaluar opciones y presupuesto para tu viaje."
-        )
-
-        ai_response["next_action"] = "derivar_humano"
-
     texto_normalizado = user_question.lower().strip()
+
     if (
-        memory.get(destination_field)
-        and memory.get(people_field)
-        and memory.get(date_field)
-        and not memory.get(budget_field)
+        context_complete
+        and amount_missing
         and texto_normalizado in [
             "no se",
             "no sé",
@@ -121,46 +124,80 @@ def aplicar_reglas_presupuesto(
             "no lo sé"
         ]
     ):
-        
-        memory["budget_unknown"] = True        
-    
-    memory["budget_status"] = calcular_estado_presupuesto(
-        memory.get(destination_field),
-        memory.get(people_field),
-        memory.get(budget_field),
-        budget_ranges
+        memory["budget_unknown"] = True
+
+    memory["budget_status"] = evaluar_presupuesto(
+        amount=amount,
+        reference=reference,
+        quantity=quantity,
+        reference_values=reference_values,
+        thresholds=thresholds,
+        decimal_separator=decimal_separator
     )
-    print("DESTINO:", memory.get(destination_field))
-    print("PERSONAS:", memory.get(people_field))
-    print("PRESUPUESTO:", memory.get(budget_field))
+
+    print("IMPORTE:", amount)
+    print("REFERENCIA:", reference)
+    print("CANTIDAD:", quantity)
     print("BUDGET STATUS:", memory.get("budget_status"))
     print("BUDGET UNKNOWN:", memory.get("budget_unknown"))
 
+    responses = rules.get(
+        "budget_responses",
+        {}
+    )
+
     if (
-        memory["budget_status"] == "low"
-        and memory.get(destination_field)
-        and memory.get(people_field)
-        and memory.get(date_field)
+        context_complete
+        and memory.get("budget_unknown")
         and puede_pedir_telefono
         and not memory.get("phone_contact")
     ):
-       ai_response["answer"] = (
-           "Gracias por compartir los datos de tu viaje. "
-           "Para el destino y la cantidad de viajeros indicados, el presupuesto podría resultar ajustado según las fechas y la disponibilidad. "
-           "Si lo deseas, déjanos un número de contacto o un correo electrónico y un asesor se comunicará contigo lo antes posible para ayudarte a encontrar mejores opciones."
-        )
+        answer = responses.get("unknown")
 
-       ai_response["next_action"] = "request_phone"
-       
+        if answer:
+            ai_response["answer"] = answer
+
+        ai_response["next_action"] = "request_phone"
+
     elif (
-        memory["budget_status"] == "low"
+        memory.get("budget_unknown")
         and memory.get("phone_contact")
     ):
-        ai_response["answer"] = (
-            "Perfecto. Hemos recibido tu número de contacto. "
-            "Un asesor se comunicará contigo lo antes posible."
+        answer = responses.get(
+            "unknown_contact_received"
         )
+
+        if answer:
+            ai_response["answer"] = answer
 
         ai_response["next_action"] = "derivar_humano"
 
-    return memory 
+    elif (
+        memory.get("budget_status") == "low"
+        and context_complete
+        and puede_pedir_telefono
+        and not memory.get("phone_contact")
+    ):
+        answer = responses.get("low")
+
+        if answer:
+            ai_response["answer"] = answer
+
+        ai_response["next_action"] = "request_phone"
+
+    elif (
+        memory.get("budget_status") == "low"
+        and memory.get("phone_contact")
+    ):
+        answer = responses.get(
+            "low_contact_received"
+        )
+
+        if answer:
+            ai_response["answer"] = answer
+
+        ai_response["next_action"] = "derivar_humano"
+
+    return memory
+
+ 

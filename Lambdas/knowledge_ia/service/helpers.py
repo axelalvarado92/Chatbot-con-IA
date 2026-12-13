@@ -46,56 +46,69 @@ def normalizar_extracciones(
     return extracted
 
 
-def calcular_estado_presupuesto(
-    destination,
-    people,
-    budget,
-    budget_ranges
-):
 
-    if not destination or not people or not budget:
+def evaluar_presupuesto(
+    amount,
+    reference,
+    quantity,
+    reference_values,
+    thresholds,
+    decimal_separator="."
+):
+    if amount is None:
         return None
 
     try:
-
-        print(f"Destino recibido: {destination}")
-        print(f"Personas recibidas: {people}")
-        print(f"Budget recibido: {budget}")
-
-        destino = str(destination).lower().strip()
-
-        budget_clean = re.sub(
-            r"[^\d]",
+        thousands_separator = (
+            "," if decimal_separator == "." else "."
+        )
+        
+        amount_clean = re.sub(
+            rf"[^\d{re.escape(decimal_separator)}-]",
             "",
-            str(budget)
+            str(amount)
+        )
+        
+        amount_clean = amount_clean.replace(
+            thousands_separator,
+            ""
+        )
+        
+        amount_clean = amount_clean.replace(
+            decimal_separator,
+            "."
         )
 
-        presupuesto_total = float(budget_clean)
+        amount_value = float(amount_clean)
 
-        viajeros = int(people)
+        reference_value = reference_values.get(
+            str(reference).lower().strip()
+        )
 
-        minimo_persona = budget_ranges.get(destino)
-
-        if not minimo_persona:
+        if reference_value is None:
             return None
 
-        minimo_total = minimo_persona * viajeros
+        if quantity is not None:
+            reference_value *= float(quantity)
 
-        print(f"Presupuesto limpio: {presupuesto_total}")
-        print(f"Minimo requerido: {minimo_total}")
-
-        if presupuesto_total < minimo_total:
+        if amount_value < reference_value * thresholds.get(
+            "low_below_ratio",
+            1.0
+        ):
             return "low"
 
-        elif presupuesto_total < minimo_total * 1.3:
+        elif amount_value < reference_value * thresholds.get(
+            "adjusted_below_ratio",
+            1.3
+        ):
             return "adjusted"
 
-        else:
-            return "good"
+        return "good"
 
-    except Exception as e:
-        print(f"ERROR PRESUPUESTO: {e}")
+    except (ValueError, TypeError) as e:
+        print(f"ERROR EVALUANDO PRESUPUESTO: {e}")
         return None
+
     
 
 def formatear_historial(history, assistant_name="Asistente"):

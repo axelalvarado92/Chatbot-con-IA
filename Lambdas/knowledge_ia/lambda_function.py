@@ -532,7 +532,7 @@ def lambda_handler(event, context):
         )
         
         new_status = None
-        
+
         if lead_management_enabled:
         
             new_status = calcular_estado_lead(
@@ -541,6 +541,11 @@ def lambda_handler(event, context):
                 policy=policy
             )
         
+        crm_config = business_config.get("crm", {})
+        crm_enabled = crm_config.get("enabled", False)
+
+        if crm_enabled and lead_management_enabled:
+
             enviar_lead_bitrix(
                 memory=memory,
                 user_id=user_id,

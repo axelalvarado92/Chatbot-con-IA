@@ -20,6 +20,16 @@ def obtener_memoria(
             "enabled",
             False
         )
+
+    crm_config = business_config.get(
+        "crm",
+        {}
+    )
+
+    crm_enabled = crm_config.get(
+        "enabled",
+        False
+    )
     
     business_rules = business_config.get(
         "business_rules",
@@ -54,6 +64,8 @@ def obtener_memoria(
         
         if not lead_management_enabled:
             memory.pop("lead_status", None)
+
+        if not crm_enabled:
             memory.pop("lead_sent", None)
             memory.pop("lead_id", None)
 
@@ -99,6 +111,8 @@ def obtener_memoria(
 
     if lead_management_enabled:
         memory["lead_status"] = "cold"
+
+    if crm_enabled:
         memory["lead_sent"] = False
         memory["lead_id"] = None
 

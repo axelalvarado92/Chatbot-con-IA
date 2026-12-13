@@ -1,6 +1,39 @@
 import requests
 from service.helpers import formatear_historial
 
+def construir_campos_bitrix(memory, crm_config):
+    field_mapping = crm_config.get("field_mapping", {})
+    value_mapping = crm_config.get("value_mapping", {})
+
+    fields = {}
+
+    for memory_field, bitrix_field in field_mapping.items():
+        value = memory.get(memory_field)
+
+        if value is None or value == "":
+            continue
+
+        mapping = value_mapping.get(memory_field)
+
+        if mapping:
+            normalized_value = str(value).lower().strip()
+            value = mapping.get(normalized_value)
+
+            if value is None:
+                continue
+
+        fields[bitrix_field] = value
+
+    phone = memory.get("phone_contact")
+
+    if phone:
+        fields["PHONE"] = [{
+            "VALUE": phone,
+            "VALUE_TYPE": "WORK"
+        }]
+
+    return fields
+
 def enviar_lead_bitrix(
     memory,
     user_id,
@@ -17,61 +50,21 @@ def enviar_lead_bitrix(
             {}
         )
 
-        field_mapping = crm_config.get(
-            "field_mapping",
-            {}
-        )
-        
-        mapa_destinos = crm_config.get(
-            "destination_mapping",
-            {}
-        )
-        
-        mapa_origenes = crm_config.get(
-            "origin_mapping",
-            {}
-        )
-        
-        dest_mem = str(memory.get("destination", "")).lower().strip()
-        orig_mem = str(memory.get("country", "")).lower().strip()
-        id_destino = mapa_destinos.get(dest_mem)
-        id_origen = mapa_origenes.get(orig_mem, "")
-        temp_history = memory.get("history", []) + [
-            {"user": user_question, "assistant": ai_response.get("answer")}
-        ]
-
-        charla_texto = formatear_historial(
-            temp_history,
-            business_config["assistant_name"]
-        )
-
         fields = {
             "TITLE": f"{business_config['company_name']} - {user_id}",
             "DESCRIPTION": charla_texto,
             "COMMENTS": charla_texto
         }
-        
-        budget_field = field_mapping.get("budget")
-        
-        if budget_field and memory.get("budget") is not None:
-            fields[budget_field] = memory.get("budget")
-        
-        destination_field = field_mapping.get("destination")
-        origin_field = field_mapping.get("origin")
-        
-        if destination_field and id_destino:
-            fields[destination_field] = id_destino
-        
-        if origin_field and id_origen:
-            fields[origin_field] = id_origen
+
+        fields.update(
+            construir_campos_bitrix(
+                memory=memory,
+                crm_config=crm_config
+            )
+        )
 
         if memory.get("budget_unknown"):
             fields["COMMENTS"] += "\n\nPresupuesto: NO DEFINIDO POR EL CLIENTE"
-        if memory.get("phone_contact"):
-            fields["PHONE"] = [{
-                "VALUE": memory.get("phone_contact"),
-                "VALUE_TYPE": "WORK"
-            }]
 
         bitrix_payload = {
             "fields": fields
@@ -114,15 +107,10 @@ def enviar_lead_bitrix(
                 f"{BITRIX_WEBHOOK}crm.lead.update.json",
                 json={
                     "id": lead_id,
-                   "fields": {
-                        "OPPORTUNITY": memory.get("budget"),
-                        "PHONE": [
-                            {
-                                "VALUE": memory.get("phone_contact"),
-                                "VALUE_TYPE": "WORK"
-                            }
-                        ]
-                    }
+                    "fields": construir_campos_bitrix(
+                        memory=memory,
+                        crm_config=business_config.get("crm", {})
+                    )
                 },
                 timeout=10
             )

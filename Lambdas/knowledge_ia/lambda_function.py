@@ -176,6 +176,30 @@ def lambda_handler(event, context):
             
             if path == "/control" and method == "POST":
                 print(">>> ENTRO AL ENDPOINT CONTROL <<<")
+
+                # Verificar que el usuario pertenezca al grupo admin de Cognito
+                claims = (
+                    event.get("requestContext", {})
+                    .get("authorizer", {})
+                    .get("jwt", {})
+                    .get("claims", {})
+                )
+
+                cognito_groups = claims.get("cognito:groups", [])
+
+                if isinstance(cognito_groups, str):
+                    cognito_groups = json.loads(cognito_groups)
+
+                if "admin" not in cognito_groups:
+                    print("ACCESO ADMINISTRATIVO DENEGADO")
+
+                    return {
+                        "statusCode": 403,
+                        "body": json.dumps({
+                            "success": False,
+                            "error": "No tienes permisos para realizar esta operación"
+                        })
+                    }
                 
                 print("Solicitud de administración recibida")
                 body = json.loads(

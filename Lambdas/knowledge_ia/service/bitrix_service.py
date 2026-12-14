@@ -1,9 +1,11 @@
 import requests
 from service.helpers import formatear_historial
 
+
 def construir_campos_bitrix(memory, crm_config):
     field_mapping = crm_config.get("field_mapping", {})
     value_mapping = crm_config.get("value_mapping", {})
+    origin_mapping = crm_config.get("origin_mapping", {})
 
     fields = {}
 
@@ -13,7 +15,12 @@ def construir_campos_bitrix(memory, crm_config):
         if value is None or value == "":
             continue
 
-        mapping = value_mapping.get(memory_field)
+        mapping = None
+
+        if memory_field == "destination":
+            mapping = value_mapping
+        elif memory_field == "origin":
+            mapping = origin_mapping
 
         if mapping:
             normalized_value = str(value).lower().strip()
@@ -33,6 +40,7 @@ def construir_campos_bitrix(memory, crm_config):
         }]
 
     return fields
+
 
 def enviar_lead_bitrix(
     memory,

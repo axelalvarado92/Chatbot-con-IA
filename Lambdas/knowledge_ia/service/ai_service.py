@@ -42,11 +42,6 @@ def obtener_respuesta_ai(
         {}
     )
     
-    user_type_config = business_config.get(
-        "user_type_management",
-        {}
-    )
-    
     json_extraccion = construir_json_extraccion(
         prompt_config,
         required_fields,

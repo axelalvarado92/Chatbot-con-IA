@@ -48,6 +48,7 @@ def construir_system_prompt(
     memory,
     json_extraccion,
     user_type_config,
+    channel,
     budget_validation_enabled=False,
 ):
 

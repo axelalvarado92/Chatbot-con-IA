@@ -4,7 +4,9 @@ resource "aws_apigatewayv2_api" "http_api" {
 
   cors_configuration {
     allow_origins = [
-      "https://misvacacionesya.online"
+      "https://misvacacionesya.online",
+      "http://localhost:5173",
+      "http://localhost:5174",
     ]
 
     allow_methods = [
@@ -17,6 +19,20 @@ resource "aws_apigatewayv2_api" "http_api" {
     ]
 
     max_age = 300
+  }
+}
+
+resource "aws_apigatewayv2_authorizer" "jwt" {
+  count = var.enable_jwt_authorizer ? 1 : 0
+
+  api_id           = aws_apigatewayv2_api.http_api.id
+  name             = "${var.project_name}-${var.environment}-jwt"
+  authorizer_type  = "JWT"
+  identity_sources = ["$request.header.Authorization"]
+
+  jwt_configuration {
+    audience = [var.jwt_audience]
+    issuer   = var.jwt_issuer
   }
 }
 
@@ -39,7 +55,14 @@ resource "aws_apigatewayv2_route" "chat_control" {
   api_id    = aws_apigatewayv2_api.http_api.id
   route_key = "POST /control"
   target    = "integrations/${aws_apigatewayv2_integration.lambda_integration.id}"
-  
+
+  authorization_type = (
+    length(aws_apigatewayv2_authorizer.jwt) > 0
+  ) ? "JWT" : "NONE"
+
+  authorizer_id = (
+    length(aws_apigatewayv2_authorizer.jwt) > 0
+  ) ? aws_apigatewayv2_authorizer.jwt[0].id : null
 }
 
 data "aws_caller_identity" "current" {

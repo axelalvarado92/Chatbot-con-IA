@@ -29,3 +29,21 @@ variable "region" {
     type        = string
     default = "us-east-1"
 }
+
+variable "jwt_issuer" {
+  description = "Issuer del Cognito User Pool"
+  type        = string
+  default     = ""
+}
+
+variable "jwt_audience" {
+  description = "Client ID del Cognito User Pool"
+  type        = string
+  default     = ""
+}
+
+variable "enable_jwt_authorizer" {
+  description = "Habilita la autenticación JWT en API Gateway"
+  type        = bool
+  default     = false
+}

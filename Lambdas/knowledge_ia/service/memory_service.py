@@ -53,6 +53,10 @@ def obtener_memoria(
 
     if "Item" in response:
         memory = response["Item"]
+        memory.setdefault("created_at", None)
+        memory.setdefault("last_interaction", None)
+        memory.setdefault("channel", None)
+        memory.setdefault("conversation_partition", "ALL")
     
         user_type_config = business_config.get(
             "user_type_management",
@@ -103,6 +107,11 @@ def obtener_memoria(
 
         "policy": None,
         "bot_disabled_until": None,
+
+        "created_at": None,
+        "last_interaction": None,
+        "channel": None,
+        "conversation_partition": "ALL",
 
     }
 
@@ -187,8 +196,18 @@ def guardar_memoria(
     memory,
     user_question,
     ai_response,
-    new_status
+    new_status,
+    channel
 ):
+
+    now = datetime.utcnow().isoformat()
+
+    if not memory.get("created_at"):
+        memory["created_at"] = now
+
+    memory["last_interaction"] = now
+    memory["channel"] = channel
+    memory["conversation_partition"] = "ALL"
 
     if new_status is not None:
         memory["lead_status"] = new_status

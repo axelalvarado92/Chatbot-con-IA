@@ -15,7 +15,8 @@ resource "aws_apigatewayv2_api" "http_api" {
     ]
 
     allow_headers = [
-      "content-type"
+      "content-type",
+      "authorization"
     ]
 
     max_age = 300

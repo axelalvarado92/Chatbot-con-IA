@@ -68,6 +68,11 @@ from service.memory_service import (
     guardar_memoria
 )
 
+from service.conversation_admin_service import (
+    listar_conversaciones,
+    obtener_detalle_conversacion
+)
+
 from service.whatsapp_service import (
     guardar_estado_chat
 )
@@ -210,8 +215,72 @@ def lambda_handler(event, context):
                 print(f"ACTION: {action}")
                 chat_id = body.get("chat_id")
                 days = body.get("days", 15)
-                
-                if action == "pause":
+
+                if action == "list":
+
+                    try:
+                        result = listar_conversaciones(
+                            table=table,
+                            limit=body.get("limit", 20),
+                            next_token=body.get("next_token")
+                        )
+
+                    except ValueError as error:
+                        return {
+                            "statusCode": 400,
+                            "body": json.dumps({
+                                "success": False,
+                                "error": str(error)
+                            })
+                        }
+
+                    return {
+                        "statusCode": 200,
+                        "body": json.dumps(
+                            {
+                                "success": True,
+                                **result
+                            },
+                            default=str
+                        )
+                    }
+
+                elif action == "detail":
+
+                    user_id = body.get("user_id")
+
+                    if not isinstance(user_id, str) or not user_id.strip():
+                        return {
+                            "statusCode": 400,
+                            "body": json.dumps({
+                                "success": False,
+                                "error": "El identificador de la conversación es obligatorio"
+                            })
+                        }
+
+                    conversation = obtener_detalle_conversacion(
+                        table=table,
+                        user_id=user_id.strip()
+                    )
+
+                    if not conversation:
+                        return {
+                            "statusCode": 404,
+                            "body": json.dumps({
+                                "success": False,
+                                "error": "No se encontró la conversación"
+                            })
+                        }
+
+                    return {
+                        "statusCode": 200,
+                        "body": json.dumps({
+                            "success": True,
+                            "conversation": conversation
+                        }, default=str)
+                    }
+
+                elif action == "pause":
 
                     memory = obtener_memoria(
                         table,
@@ -589,7 +658,8 @@ def lambda_handler(event, context):
             memory=memory,
             user_question=user_question,
             ai_response=ai_response,
-            new_status=new_status
+            new_status=new_status,
+            channel=channel
          )
 
         if AUDIT_BUCKET:

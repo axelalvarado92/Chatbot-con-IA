@@ -163,8 +163,8 @@ module "api_gateway" {
   function_name     = module.chat_ia.lambda_function_name
   lambda_invoke_arn = module.chat_ia.lambda_invoke_arn
 
-  jwt_issuer   = "https://cognito-idp.${var.region}.amazonaws.com/${aws_cognito_user_pool.admin.id}"
-  jwt_audience = aws_cognito_user_pool_client.admin.id
+  jwt_issuer            = "https://cognito-idp.${var.region}.amazonaws.com/${aws_cognito_user_pool.admin.id}"
+  jwt_audience          = aws_cognito_user_pool_client.admin.id
   enable_jwt_authorizer = true
 }
 

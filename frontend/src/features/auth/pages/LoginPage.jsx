@@ -1,44 +1,19 @@
-import { useEffect, useState } from 'react';
-import {
-  completeNewPassword,
-  getSession,
-  login,
-  logout,
-} from '../../../services/authService';
+import { useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+
+import { useAuth } from '../../../context/useAuth';
 
 import LoginForm from '../components/LoginForm';
 import NewPasswordForm from '../components/NewPasswordForm';
 
 function LoginPage() {
-  const [step, setStep] = useState('checking');
+  const { status, login, completeNewPassword } = useAuth();
+
+  const navigate = useNavigate();
+
+  const [step, setStep] = useState('login');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  
-  useEffect(() => {
-    let isMounted = true;
-  
-    async function restoreSession() {
-      try {
-        const session = await getSession();
-  
-        if (isMounted) {
-          setStep(session.accessToken ? 'authenticated' : 'login');
-        }
-      } catch (err) {
-        console.error('Error recuperando la sesión:', err);
-  
-        if (isMounted) {
-          setStep('login');
-        }
-      }
-    }
-  
-    restoreSession();
-  
-    return () => {
-      isMounted = false;
-    };
-  }, []);
 
   async function handleLogin(event) {
     event.preventDefault();
@@ -54,8 +29,7 @@ function LoginPage() {
       const result = await login(email, password);
 
       if (result.isSignedIn) {
-        await getSession();
-        setStep('authenticated');
+        navigate('/dashboard', { replace: true });
       } else if (
         result.nextStep.signInStep ===
         'CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED'
@@ -96,8 +70,7 @@ function LoginPage() {
       const result = await completeNewPassword(newPassword);
 
       if (result.isSignedIn) {
-        await getSession();
-        setStep('authenticated');
+        navigate('/dashboard', { replace: true });
       } else {
         setError('Cognito solicitó otro paso de autenticación no implementado.');
       }
@@ -109,19 +82,24 @@ function LoginPage() {
     }
   }
 
-  async function handleLogout() {
-    setLoading(true);
+  if (status === 'checking') {
+    return (
+      <main className="auth-layout">
+        <section className="auth-card">
+          <div className="brand-mark">AV</div>
+          <div className="auth-heading">
+            <h1>Verificando sesión</h1>
+            <p className="auth-description">
+              Comprobando tu autenticación...
+            </p>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
-    try {
-      await logout();
-      setStep('login');
-      setError('');
-    } catch (err) {
-      console.error('Error al cerrar sesión:', err);
-      setError('No se pudo cerrar la sesión.');
-    } finally {
-      setLoading(false);
-    }
+  if (status === 'authenticated') {
+    return <Navigate to="/dashboard" replace />;
   }
 
   return (
@@ -129,65 +107,34 @@ function LoginPage() {
       <section className="auth-card">
         <div className="brand-mark">AV</div>
 
-        {step === 'checking' ? (
-          <div className="auth-heading">
-            <h1>Verificando sesión</h1>
-            <p className="auth-description">
-              Comprobando tu autenticación...
-            </p>
-          </div>
-        ) : step === 'authenticated' ? (
-          <>
-            <div className="auth-heading">
-              <h1>Sesión iniciada</h1>
-              <p className="auth-description">
-                La autenticación con Cognito se completó correctamente.
-              </p>
-            </div>
+        <div className="auth-heading">
+          <span className="eyebrow">ASISTENTE VIRTUAL</span>
 
-            {error && <p className="form-error">{error}</p>}
+          <h1>
+            {step === 'login'
+              ? 'Bienvenido'
+              : 'Actualizá tu contraseña'}
+          </h1>
 
-            <button
-              className="primary-button"
-              type="button"
-              onClick={handleLogout}
-              disabled={loading}
-            >
-              {loading ? 'Cerrando sesión...' : 'Cerrar sesión'}
-            </button>
-          </>
+          <p className="auth-description">
+            {step === 'login'
+              ? 'Ingresá a tu cuenta para continuar.'
+              : 'Por seguridad, necesitás establecer una nueva contraseña.'}
+          </p>
+        </div>
+
+        {step === 'login' ? (
+          <LoginForm
+            onSubmit={handleLogin}
+            loading={loading}
+            error={error}
+          />
         ) : (
-          <>
-            <div className="auth-heading">
-              <span className="eyebrow">ASISTENTE VIRTUAL</span>
-
-              <h1>
-                {step === 'login'
-                  ? 'Bienvenido'
-                  : 'Actualizá tu contraseña'}
-              </h1>
-
-              <p className="auth-description">
-                {step === 'login'
-                  ? 'Ingresá a tu cuenta para continuar.'
-                  : 'Por seguridad, necesitás establecer una nueva contraseña.'}
-              </p>
-            </div>
-
-            {step === 'login' ? (
-              <LoginForm
-                onSubmit={handleLogin}
-                loading={loading}
-                error={error}
-              />
-            ) : (
-              <NewPasswordForm
-                onSubmit={handleNewPassword}
-                loading={loading}
-                error={error}
-              />
-            )}
-          </>
+          <NewPasswordForm
+            onSubmit={handleNewPassword}
+            loading={loading}
+            error={error}
+          />
         )}
 
         <p className="auth-footer">

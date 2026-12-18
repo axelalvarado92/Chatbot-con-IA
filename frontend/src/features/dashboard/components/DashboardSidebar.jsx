@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 const navigationItems = [
   { label: 'Resumen', path: '/dashboard' },
   { label: 'Asistentes', path: '/dashboard/assistants' },
+  { label: 'Playground', path: '/dashboard/playground' },
   { label: 'Conversaciones', path: '/dashboard/conversations' },
   { label: 'Leads', path: '/dashboard/leads' },
   { label: 'Configuración', path: '/dashboard/settings' },

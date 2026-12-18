@@ -10,6 +10,7 @@ import AssistantsPage from './features/dashboard/pages/AssistantsPage';
 import ConversationsPage from './features/dashboard/pages/ConversationsPage';
 import LeadsPage from './features/dashboard/pages/LeadsPage';
 import SettingsPage from './features/dashboard/pages/SettingsPage';
+import PlaygroundPage from './features/dashboard/pages/PlaygroundPage';
 
 import ProtectedRoute from './routes/ProtectedRoute';
 
@@ -24,6 +25,7 @@ function App() {
           <Route path="assistants" element={<AssistantsPage />} />
           <Route path="conversations" element={<ConversationsPage />} />
           <Route path="leads" element={<LeadsPage />} />
+          <Route path="playground" element={<PlaygroundPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>

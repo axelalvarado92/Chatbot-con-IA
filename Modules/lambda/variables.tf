@@ -60,6 +60,11 @@ variable "dynamodb_table_arn" {
     type        = string
 }
 
+variable "playground_table_arn" {
+  description = "ARN de la tabla DynamoDB para conversaciones de prueba"
+  type        = string
+}
+
 variable "layers" {
     description = "A list of Lambda layers to attach to the function"
     type        = list(string)

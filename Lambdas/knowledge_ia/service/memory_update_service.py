@@ -1,9 +1,6 @@
 from service.memory_service import sincronizar_memoria
 from service.business_rules_engine import aplicar_reglas_negocio
 
-
-
-
 def actualizar_memoria(
     memory,
     extracted,
@@ -13,6 +10,7 @@ def actualizar_memoria(
     policy,
     channel,
     business_config,
+    simulate=False
 ):
 
     optional_fields = business_config.get(
@@ -24,7 +22,7 @@ def actualizar_memoria(
         "=== DATOS EXTRAIDOS ANTES DE SYNC ===",
         extracted
     )
-    
+
     memory = sincronizar_memoria(
         memory=memory,
         extracted=extracted,
@@ -32,6 +30,7 @@ def actualizar_memoria(
         optional_fields=optional_fields,
         channel=channel,
         ai_response=ai_response,
+        simulate=simulate
     )
 
     memory = aplicar_reglas_negocio(
@@ -42,5 +41,5 @@ def actualizar_memoria(
         business_config=business_config,
         channel=channel,
     )
-    
+
     return memory

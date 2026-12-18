@@ -132,6 +132,7 @@ def lambda_handler(event, context):
     try:
         # Configuración Inicial
         TABLE_NAME             = os.environ.get("TABLE_NAME")
+        PLAYGROUND_TABLE_NAME  = os.environ.get("PLAYGROUND_TABLE_NAME")
         BUCKET_NAME            = os.environ.get("BUCKET_NAME")
         KNOWLEDGE_FILE         = os.environ.get("KNOWLEDGE_FILE")
         BITRIX_WEBHOOK         = os.environ.get("BITRIX_WEBHOOK_URL")
@@ -160,6 +161,12 @@ def lambda_handler(event, context):
             business_config = settings["business"]
 
             table = dynamodb.Table(TABLE_NAME)
+
+            playground_table = (
+                dynamodb.Table(PLAYGROUND_TABLE_NAME)
+                if PLAYGROUND_TABLE_NAME
+                else None
+            )
             
             config_table = dynamodb.Table(CONFIG_TABLE_NAME)
             
@@ -193,7 +200,11 @@ def lambda_handler(event, context):
                 cognito_groups = claims.get("cognito:groups", [])
 
                 if isinstance(cognito_groups, str):
-                    cognito_groups = json.loads(cognito_groups)
+                    cognito_groups = [
+                        group.strip()
+                        for group in cognito_groups.strip("[]").split(",")
+                        if group.strip()
+                    ]
 
                 if "admin" not in cognito_groups:
                     print("ACCESO ADMINISTRATIVO DENEGADO")
@@ -213,14 +224,205 @@ def lambda_handler(event, context):
                 
                 action = body.get("action")
                 print(f"ACTION: {action}")
+                
+                environment = body.get("environment", "production")
+                
+                if environment not in ("production", "playground"):
+                    return {
+                        "statusCode": 400,
+                        "body": json.dumps({
+                            "success": False,
+                            "error": "Entorno inválido"
+                        })
+                    }
+                
+                if environment == "playground":
+                    if playground_table is None:
+                        return {
+                            "statusCode": 500,
+                            "body": json.dumps({
+                                "success": False,
+                                "error": "La tabla Playground no está configurada"
+                            })
+                        }
+                
+                    selected_table = playground_table
+                else:
+                    selected_table = table
+                
+                print(f"ENVIRONMENT: {environment}")
+                
                 chat_id = body.get("chat_id")
                 days = body.get("days", 15)
 
-                if action == "list":
+
+                if action == "playground_message":
+
+                    # El Playground siempre utiliza su propia tabla.
+                    if playground_table is None:
+                        return {
+                            "statusCode": 500,
+                            "body": json.dumps({
+                                "success": False,
+                                "error": "La tabla Playground no está configurada"
+                            })
+                        }
+
+                    user_id = body.get("user_id")
+                    user_question = body.get("message")
+
+                    # Validar identificador exclusivo de Playground.
+                    if (
+                        not isinstance(user_id, str)
+                        or not user_id.startswith("playground#")
+                        or not user_id.removeprefix("playground#").strip()
+                        or len(user_id) > 100
+                    ):
+                        return {
+                            "statusCode": 400,
+                            "body": json.dumps({
+                                "success": False,
+                                "error": "Identificador de conversación Playground inválido"
+                            })
+                        }
+
+                    # Validar mensaje.
+                    if (
+                        not isinstance(user_question, str)
+                        or not user_question.strip()
+                        or len(user_question) > 5000
+                    ):
+                        return {
+                            "statusCode": 400,
+                            "body": json.dumps({
+                                "success": False,
+                                "error": "El mensaje es obligatorio y no puede superar los 5000 caracteres"
+                            })
+                        }
+
+                    user_question = user_question.strip()
+
+                    # El Playground utiliza las reglas del canal web.
+                    policy = business_config.get(
+                        "channels",
+                        {}
+                    ).get("web")
+
+                    if not isinstance(policy, dict):
+                        return {
+                            "statusCode": 500,
+                            "body": json.dumps({
+                                "success": False,
+                                "error": "No se encontró la política del canal web"
+                            })
+                        }
+
+                    channel = "playground"
+
+                    # 1. Recuperar memoria aislada y detectar rechazos.
+                    memory = preparar_contexto_usuario(
+                        table=playground_table,
+                        user_id=user_id,
+                        user_question=user_question,
+                        business_config=business_config
+                    )
+
+                    # 2. Analizar campos pendientes.
+                    required_fields = business_config.get(
+                        "required_fields",
+                        []
+                    )
+
+                    optional_fields = business_config.get(
+                        "optional_fields",
+                        []
+                    )
+
+                    required_fields, faltantes = obtener_campos_faltantes(
+                        memory,
+                        required_fields,
+                        business_config
+                    )
+
+                    faltantes_texto = ", ".join(faltantes)
+
+                    # 3. Generar respuesta con el motor existente.
+                    ai_response = obtener_respuesta_ai(
+                        client=client,
+                        prompt_config=prompt_config,
+                        agency_knowledge=agency_knowledge,
+                        memory=memory,
+                        user_question=user_question,
+                        faltantes_texto=faltantes_texto,
+                        required_fields=required_fields,
+                        optional_fields=optional_fields,
+                        channel=channel,
+                        business_config=business_config
+                    )
+
+                    extracted = ai_response.get(
+                        "extracted_data",
+                        {}
+                    )
+
+                    # 4. Actualizar memoria en modo simulado.
+                    memory = actualizar_memoria(
+                        memory=memory,
+                        extracted=extracted,
+                        user_question=user_question,
+                        business_config=business_config,
+                        ai_response=ai_response,
+                        required_fields=required_fields,
+                        policy=policy,
+                        channel=channel,
+                        simulate=True
+                    )
+
+                    # 5. Calcular estado del lead sin integraciones externas.
+                    lead_management = business_config.get(
+                        "lead_management",
+                        {}
+                    )
+
+                    new_status = None
+
+                    if lead_management.get("enabled", False):
+                        new_status = calcular_estado_lead(
+                            memory=memory,
+                            required_fields=required_fields,
+                            policy=policy
+                        )
+
+                    # 6. Guardar exclusivamente en DynamoDB Playground.
+                    guardar_memoria(
+                        table=playground_table,
+                        memory=memory,
+                        user_question=user_question,
+                        ai_response=ai_response,
+                        new_status=new_status,
+                        channel=channel
+                    )
+
+                    # 7. Devolver resultado al frontend.
+                    return {
+                        "statusCode": 200,
+                        "body": json.dumps({
+                            "success": True,
+                            "user_id": user_id,
+                            "answer": ai_response.get("answer", ""),
+                            "extracted_data": extracted,
+                            "intent": ai_response.get("intent"),
+                            "confidence": ai_response.get("confidence"),
+                            "next_action": ai_response.get("next_action"),
+                            "lead_status": new_status
+                        }, default=str)
+                    }
+
+                elif action == "list":
 
                     try:
                         result = listar_conversaciones(
-                            table=table,
+                            table=selected_table,
                             limit=body.get("limit", 20),
                             next_token=body.get("next_token")
                         )
@@ -259,7 +461,7 @@ def lambda_handler(event, context):
                         }
 
                     conversation = obtener_detalle_conversacion(
-                        table=table,
+                        table=selected_table,
                         user_id=user_id.strip()
                     )
 
@@ -279,6 +481,154 @@ def lambda_handler(event, context):
                             "conversation": conversation
                         }, default=str)
                     }
+
+                
+                elif action == "playground_message":
+
+                    if playground_table is None:
+                        return {
+                            "statusCode": 500,
+                            "body": json.dumps({
+                                "success": False,
+                                "error": "La tabla Playground no está configurada"
+                            })
+                        }
+
+                    user_id = body.get("user_id")
+                    user_question = body.get("message")
+
+                    if (
+                        not isinstance(user_id, str)
+                        or not user_id.startswith("playground#")
+                    ):
+                        return {
+                            "statusCode": 400,
+                            "body": json.dumps({
+                                "success": False,
+                                "error": "Identificador de conversación Playground inválido"
+                            })
+                        }
+
+                    if (
+                        not isinstance(user_question, str)
+                        or not user_question.strip()
+                    ):
+                        return {
+                            "statusCode": 400,
+                            "body": json.dumps({
+                                "success": False,
+                                "error": "El mensaje no puede estar vacío"
+                            })
+                        }
+
+                    user_question = user_question.strip()
+
+                    if len(user_question) > 5000:
+                        return {
+                            "statusCode": 400,
+                            "body": json.dumps({
+                                "success": False,
+                                "error": "El mensaje supera el límite permitido"
+                            })
+                        }
+
+                    channel = "playground"
+                    policy = business_config.get(
+                        "channels",
+                        {}
+                    ).get("web", {})
+
+                    memory = preparar_contexto_usuario(
+                        table=playground_table,
+                        user_id=user_id,
+                        user_question=user_question,
+                        business_config=business_config
+                    )
+
+                    required_fields = business_config.get(
+                        "required_fields",
+                        []
+                    )
+
+                    optional_fields = business_config.get(
+                        "optional_fields",
+                        []
+                    )
+
+                    required_fields, faltantes = obtener_campos_faltantes(
+                        memory,
+                        required_fields,
+                        business_config
+                    )
+
+                    faltantes_texto = ", ".join(faltantes)
+
+                    ai_response = obtener_respuesta_ai(
+                        client=client,
+                        prompt_config=prompt_config,
+                        agency_knowledge=agency_knowledge,
+                        memory=memory,
+                        user_question=user_question,
+                        faltantes_texto=faltantes_texto,
+                        required_fields=required_fields,
+                        optional_fields=optional_fields,
+                        channel=channel,
+                        business_config=business_config
+                    )
+
+                    extracted = ai_response.get(
+                        "extracted_data",
+                        {}
+                    )
+
+                    memory = actualizar_memoria(
+                        memory=memory,
+                        extracted=extracted,
+                        user_question=user_question,
+                        business_config=business_config,
+                        ai_response=ai_response,
+                        required_fields=required_fields,
+                        policy=policy,
+                        channel=channel,
+                        simulate=True
+                    )
+
+                    lead_management = business_config.get(
+                        "lead_management",
+                        {}
+                    )
+
+                    new_status = None
+
+                    if lead_management.get("enabled", False):
+                        new_status = calcular_estado_lead(
+                            memory=memory,
+                            required_fields=required_fields,
+                            policy=policy
+                        )
+
+                    guardar_memoria(
+                        table=playground_table,
+                        memory=memory,
+                        user_question=user_question,
+                        ai_response=ai_response,
+                        new_status=new_status,
+                        channel=channel
+                    )
+
+                    return {
+                        "statusCode": 200,
+                        "body": json.dumps({
+                            "success": True,
+                            "user_id": user_id,
+                            "answer": ai_response.get("answer", ""),
+                            "intent": ai_response.get("intent"),
+                            "next_action": ai_response.get("next_action"),
+                            "lead_status": new_status,
+                            "memory": memory
+                        }, default=str)
+                    }
+
 
                 elif action == "pause":
 

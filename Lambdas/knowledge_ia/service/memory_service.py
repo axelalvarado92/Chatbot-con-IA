@@ -140,7 +140,8 @@ def sincronizar_memoria(
     required_fields,
     optional_fields,
     channel,
-    ai_response=None
+    ai_response=None,
+    simulate=False
 ):
 
     print("=== SYNC INPUT ===", "extracted:", extracted, "ai_response:", ai_response)
@@ -175,7 +176,10 @@ def sincronizar_memoria(
         if ai_response.get("next_action"):
             memory["last_next_action"] = ai_response["next_action"]
 
-        if ai_response.get("next_action") == "derivar_humano":
+        if (
+            ai_response.get("next_action") == "derivar_humano"
+            and not simulate
+        ):
             memory["conversation_owner"] = "human"
             memory["last_human_interaction"] = datetime.utcnow().isoformat()
 

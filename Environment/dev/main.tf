@@ -99,8 +99,9 @@ module "chat_ia" {
   source_code_hash = data.archive_file.chat_ia_zip.output_base64sha256
   bucket_arn       = module.s3.bucket_arn
 
-  dynamodb_table_arn  = module.dynamodb.chat_memory_table_arn
-  assistant_table_arn = module.assistant-config.assistant_table_arn
+  dynamodb_table_arn   = module.dynamodb.chat_memory_table_arn
+  playground_table_arn = module.dynamodb-playground.chat_memory_table_arn
+  assistant_table_arn  = module.assistant-config.assistant_table_arn
 
   layers = [aws_lambda_layer_version.openai_layer.arn]
 
@@ -124,6 +125,7 @@ module "chat_ia" {
     DEBUG_WHATSAPP         = var.debug_whatsapp
     SEND_WHATSAPP_MESSAGES = var.send_whatsapp_messages
     CONFIG_TABLE_NAME      = module.assistant-config.assistant_table_name
+    PLAYGROUND_TABLE_NAME  = module.dynamodb-playground.chat_memory_table_name
 
   }
 }
@@ -174,6 +176,13 @@ module "api_gateway" {
 module "dynamodb" {
   source     = "../../Modules/dynamodb"
   table_name = "${var.client_name}-chat-memory"
+}
+
+module "dynamodb-playground" {
+  source       = "../../Modules/dynamodb"
+  project_name = "${var.client_name}-playground"
+  environment  = var.environment
+  table_name   = "${var.client_name}-playground-chat-memory"
 }
 
 module "assistant-config" {

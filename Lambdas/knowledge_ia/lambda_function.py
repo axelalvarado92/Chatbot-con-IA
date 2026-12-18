@@ -414,7 +414,8 @@ def lambda_handler(event, context):
                             "intent": ai_response.get("intent"),
                             "confidence": ai_response.get("confidence"),
                             "next_action": ai_response.get("next_action"),
-                            "lead_status": new_status
+                            "lead_status": new_status,
+                            "memory": memory # Solo devolvemos memory en desarrollo en prod esto hay que quitarlo
                         }, default=str)
                     }
 

@@ -1,7 +1,69 @@
-Chatbot con IA integrado en AWS para automatización de consultas y procesamiento de información
+# AI Virtual Assistant Platform
 
-Este proyecto implementa un chatbot inteligente basado en IA, desplegado en AWS, con arquitectura serverless y orientado a la automatización de consultas, procesamiento de datos y respuestas contextuales.
+**Plataforma de asistentes virtuales inteligentes, configurable y basada en arquitectura serverless sobre AWS.**
 
-Incluye integración de servicios como AWS Lambda, API Gateway, SQS y almacenamiento en la nube, permitiendo una arquitectura escalable, desacoplada y preparada para producción.
+## Descripción
 
-El sistema está diseñado para ser modular, extensible y fácil de adaptar a distintos casos de uso, como asistentes virtuales, automatización de procesos o sistemas de soporte inteligente.
+Proyecto de ingeniería de software orientado al desarrollo de una plataforma de asistentes virtuales comerciales impulsados por inteligencia artificial, diseñada para adaptarse a las necesidades de diferentes negocios.
+
+El sistema utiliza un motor conversacional modular capaz de comprender consultas, extraer información relevante, mantener el contexto de las conversaciones y gestionar oportunidades comerciales mediante procesos configurables de calificación de leads.
+
+A diferencia de un chatbot convencional, la plataforma busca automatizar parte del proceso inicial de atención y gestión comercial, facilitando la interacción entre potenciales clientes y equipos de ventas.
+
+## Funcionalidades principales
+
+- **Procesamiento conversacional con IA:** generación de respuestas contextuales y comprensión de mensajes utilizando modelos de lenguaje.
+- **Extracción estructurada de información:** identificación de datos relevantes proporcionados por los usuarios durante las conversaciones.
+- **Gestión de leads:** recopilación de información comercial y clasificación de oportunidades según criterios configurables.
+- **Memoria conversacional:** persistencia del contexto y del historial de interacciones.
+- **Configuración multinegocio:** adaptación del comportamiento, conocimiento, campos y reglas comerciales mediante archivos de configuración.
+- **Integraciones externas:** arquitectura preparada para conectar servicios, CRM y otros sistemas empresariales.
+- **Playground de pruebas:** entorno aislado para simular conversaciones y validar el comportamiento del asistente sin afectar los datos ni las operaciones de producción.
+
+## Arquitectura y tecnologías
+
+El proyecto utiliza una arquitectura serverless basada en servicios de AWS, con componentes desacoplados para facilitar el mantenimiento, la escalabilidad y la evolución del sistema.
+
+| Tecnología | Aplicación |
+|---|---|
+| AWS Lambda | Ejecución de la lógica de negocio y procesamiento de conversaciones. |
+| Amazon API Gateway | Exposición de endpoints y comunicación con el backend. |
+| Amazon DynamoDB | Persistencia de memoria e información de conversaciones. |
+| Amazon S3 | Almacenamiento de configuraciones y recursos. |
+| Amazon SQS | Desacoplamiento y procesamiento de tareas asíncronas. |
+| Amazon Cognito | Autenticación y control de acceso. |
+| Terraform | Definición y administración de infraestructura como código. |
+| Python | Desarrollo del motor conversacional y servicios backend. |
+| OpenAI API | Procesamiento de lenguaje natural y generación de respuestas. |
+
+## Diseño y arquitectura del sistema
+
+La plataforma separa el comportamiento del asistente de la configuración específica de cada negocio.
+
+Sus principales componentes son:
+
+- **Motor conversacional:** procesamiento de mensajes, coordinación de servicios y ejecución de reglas.
+- **Configuración del asistente (`prompt.json`):** instrucciones, intenciones, acciones y comportamiento conversacional.
+- **Configuración empresarial (`business.json`):** campos comerciales, canales, políticas, reglas e integraciones.
+- **Capa de persistencia:** almacenamiento de conversaciones y datos asociados.
+- **Servicios de integración:** comunicación con APIs y plataformas externas.
+
+Esta separación permite incorporar nuevos casos de uso sin desarrollar un motor independiente para cada negocio.
+
+## Infraestructura y despliegue
+
+La infraestructura se gestiona mediante Terraform, siguiendo un enfoque de Infrastructure as Code (IaC).
+
+El diseño contempla recursos independientes por implementación, permitiendo desplegar asistentes para distintos negocios en cuentas AWS separadas, con sus propias configuraciones y datos.
+
+## Estado del proyecto
+
+**En desarrollo.**
+
+Actualmente, el proyecto se encuentra en una etapa de refactorización y generalización del motor conversacional, con el objetivo de eliminar dependencias de un caso de uso original y validar su reutilización en diferentes contextos comerciales.
+
+Se está desarrollando y utilizando un entorno Playground para realizar pruebas funcionales y verificar el aislamiento entre los datos de prueba y producción.
+
+## Objetivo
+
+Construir una plataforma tecnológica reutilizable para desarrollar asistentes virtuales inteligentes que permitan automatizar procesos comerciales, mejorar la atención inicial de clientes y facilitar la gestión de oportunidades de venta mediante soluciones cloud escalables.

@@ -51,6 +51,16 @@ def obtener_memoria(
         False
     )
 
+    signal_tracking_config = business_config.get(
+        "signal_tracking",
+        {}
+    )
+    
+    signal_tracking_enabled = signal_tracking_config.get(
+        "enabled",
+        False
+    )
+
     if "Item" in response:
         memory = response["Item"]
         memory.setdefault("created_at", None)
@@ -69,16 +79,17 @@ def obtener_memoria(
         if not lead_management_enabled:
             memory.pop("lead_status", None)
 
-        if not crm_enabled:
-            memory.pop("lead_sent", None)
-            memory.pop("lead_id", None)
-
         if not budget_validation_enabled:
             memory.pop("budget_unknown", None)
             memory.pop("budget_status", None)
 
         if not rejection_detection_enabled:
             memory.pop("campos_rechazados", None)
+
+        if signal_tracking_enabled:
+            memory.setdefault("signals", {})
+        else:
+            memory.pop("signals", None)
     
         return memory
 
@@ -120,6 +131,9 @@ def obtener_memoria(
 
     if lead_management_enabled:
         memory["lead_status"] = "cold"
+
+    if signal_tracking_enabled:
+        memory["signals"] = {}
 
     if crm_enabled:
         memory["lead_sent"] = False

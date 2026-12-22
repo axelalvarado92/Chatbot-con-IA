@@ -150,60 +150,160 @@ RESPONDE SIEMPRE EN JSON:
 {json_extraccion}
 """
 
+
 def construir_json_extraccion(
     prompt_config,
     required_fields,
     optional_fields,
-    user_type_config
+    user_type_config,
+    field_definitions,
+    lead_scoring,
+    signal_tracking
 ):
 
-    
-    
-    # Schema de extracted_data con los campos que ya tenías
+    # Construir extracted_data según los campos configurados
     extracted = {
         campo: None
         for campo in required_fields
     }
 
-    # Agregar campos opcionales
     for campo in optional_fields:
         if campo not in extracted:
             extracted[campo] = None
-    
 
-    # Leer las opciones válidas desde la config
+    # Obtener las opciones válidas de conversación
     intents = list(prompt_config.get("intents", {}).keys())
     next_actions = list(prompt_config.get("next_actions", {}).keys())
-    
-    intents_str = " | ".join(intents) if intents else "proporcionar_dato | consultar | rechazar"
-    next_actions_str = " | ".join(next_actions) if next_actions else "continue_collecting | ask_destination"
 
-    user_types = user_type_config.get(
-            "types",
-            []
-        )
-        
-    user_types_str = (
-            " | ".join(user_types)
-            if user_types
-            else "null"
-        )
-
-    user_type_instruction = (
-        f"clasificá al usuario solamente si corresponde a uno de estos tipos: {user_types_str}"
-        if user_type_config.get("enabled", False)
-        else "no clasifiques al usuario; devolvé null"
+    intents_str = (
+        " | ".join(intents)
+        if intents
+        else "proporcionar_dato | consultar | rechazar"
     )
 
-    # JSON de ejemplo que va al prompt
-    schema = {
-        "answer": "tu respuesta conversacional para el usuario",
-        "extracted_data": extracted,
-        "intent": f"una de: {intents_str}",
-        "user_type": user_type_instruction,
-        "confidence": "high | low",
-        "next_action": f"una de: {next_actions_str}",
-        "reasoning": "breve explicación de por qué elegiste esta intención y acción"
+    next_actions_str = (
+        " | ".join(next_actions)
+        if next_actions
+        else "continue_collecting | ask_destination"
+    )
+
+    # Configuración de tipos de usuario
+    user_types = user_type_config.get("types", [])
+
+    user_types_str = (
+        " | ".join(user_types)
+        if user_types
+        else "null"
+    )
+
+    user_type_instruction = (
+        f"Clasificá al usuario solamente si corresponde a uno de estos tipos: {user_types_str}"
+        if user_type_config.get("enabled", False)
+        else "No clasifiques al usuario; devolvé null."
+    )
+
+    # Obtener señales comerciales habilitadas
+    signal_tracking_enabled = signal_tracking.get(
+        "enabled",
+        False
+    )
+
+    signals_config = lead_scoring.get("signals", {})
+
+    enabled_signals = {
+        signal_id: signal_config
+        for signal_id, signal_config in signals_config.items()
+        if (
+            signal_tracking_enabled
+            and signal_config.get("detection", {}).get("enabled", False)
+        )
     }
 
-    return json.dumps(schema, indent=2, ensure_ascii=False)
+    detected_signals_template = {
+        signal_id: None
+        for signal_id in enabled_signals
+    }
+
+    # Construir estructura de respuesta
+    schema = {
+        "answer": "Tu respuesta conversacional para el usuario.",
+        "extracted_data": extracted,
+        "detected_signals": detected_signals_template,
+        "intent": f"Una de: {intents_str}",
+        "user_type": user_type_instruction,
+        "confidence": "high | low",
+        "next_action": f"Una de: {next_actions_str}",
+        "reasoning": "Breve explicación de por qué elegiste esta intención y acción.",
+        "reset_signals": [],
+    }
+
+    # Instrucciones semánticas para extraer cada campo
+    field_instructions = []
+
+    for campo in extracted:
+        definition = field_definitions.get(campo, {})
+
+        description = definition.get("description", "")
+        extraction_instructions = definition.get(
+            "extraction_instructions",
+            ""
+        )
+
+        instruction = (
+            extraction_instructions
+            if extraction_instructions
+            else description
+        )
+
+        field_instructions.append(
+            f"- {campo}: {description}\n"
+            f"  Instrucción: {instruction}"
+        )
+
+    # Instrucciones para detectar señales comerciales
+    signal_instructions = []
+
+    for signal_id, signal_config in enabled_signals.items():
+        description = signal_config.get("description", "")
+
+        detection_instructions = signal_config.get(
+            "detection",
+            {}
+        ).get("instructions", "")
+
+        signal_instructions.append(
+            f"- {signal_id}: {description}\n"
+            f"  Instrucción: {detection_instructions}"
+        )
+
+    # Construir instrucciones adicionales al contrato JSON
+    instructions = [
+        "ESTRUCTURA DE RESPUESTA JSON:",
+        json.dumps(schema, indent=2, ensure_ascii=False),
+        "",
+        "INSTRUCCIONES DE EXTRACCIÓN DE DATOS:",
+        "\n".join(field_instructions) if field_instructions else "No hay campos configurados.",
+        "",
+        "INSTRUCCIONES DE DETECCIÓN DE SEÑALES COMERCIALES:",
+        "\n".join(signal_instructions) if signal_instructions else "No hay señales comerciales habilitadas.",
+        "",
+        "REGLAS PARA detected_signals:",
+        "- Cada señal configurada admite únicamente true, false o null.",
+        "- true significa que la señal está confirmada.",
+        "- false significa que existe evidencia suficiente para descartarla.",
+        "- null significa que no hay información suficiente y no modifica el estado anterior.",
+        "- Incluí únicamente señales cuyo estado haya cambiado o pueda determinarse con evidencia suficiente.",
+        "- Omití las señales sin información suficiente o sin cambios.",
+        "- No inventes señales ni utilices IDs que no estén configurados.",
+        "- No calcules puntajes ni determines lead_status."
+
+        "REGLAS PARA reset_signals:",
+        "- reset_signals debe ser una lista de IDs de señales.",
+        "- Incluí una señal únicamente cuando el usuario retracte o corrija explícitamente información anterior.",
+        "- No reinicies señales por falta de información, cambio de tema o ausencia de respuesta.",
+        "- Solo podés reiniciar señales configuradas con persistence.allow_reset=true.",
+        "- Una señal no puede aparecer simultáneamente en detected_signals y reset_signals.",
+        "- Si no corresponde reiniciar ninguna señal, devolvé una lista vacía.",
+    ]
+
+    return "\n".join(instructions)

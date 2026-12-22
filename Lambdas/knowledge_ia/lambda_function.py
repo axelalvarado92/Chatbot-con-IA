@@ -104,6 +104,7 @@ from service.business_hours_service import (
 )
 
 from service.bitrix_service import enviar_lead_bitrix
+from service.crm_eligibility_service import evaluar_elegibilidad_crm
 
 # --- CLIENTES ---
 s3 = boto3.client("s3")
@@ -986,16 +987,24 @@ def lambda_handler(event, context):
             )
         
         crm_config = business_config.get("crm", {})
-        crm_enabled = crm_config.get("enabled", False)
 
-        if crm_enabled and lead_management_enabled:
+        crm_eligibility = evaluar_elegibilidad_crm(
+            memory=memory,
+            channel=channel,
+            crm_config=crm_config
+        )
 
+        if (
+            crm_config.get("enabled", False)
+            and crm_eligibility
+            and crm_eligibility.get("eligible", False)
+            and BITRIX_WEBHOOK
+        ):
             enviar_lead_bitrix(
                 memory=memory,
                 user_id=user_id,
                 user_question=user_question,
                 ai_response=ai_response,
-                new_status=new_status,
                 business_config=business_config,
                 BITRIX_WEBHOOK=BITRIX_WEBHOOK
             )

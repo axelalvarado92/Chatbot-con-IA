@@ -42,11 +42,29 @@ def obtener_respuesta_ai(
         {}
     )
     
+    field_definitions = business_config.get(
+        "field_definitions",
+        {}
+    )
+    
+    lead_scoring = business_config.get(
+        "lead_scoring",
+        {}
+    )
+
+    signal_tracking = business_config.get(
+        "signal_tracking",
+        {}
+    )
+    
     json_extraccion = construir_json_extraccion(
         prompt_config,
         required_fields,
         optional_fields,
         user_type_config,
+        field_definitions,
+        lead_scoring,
+        signal_tracking
     )
 
     business_rules = business_config.get(
@@ -104,7 +122,19 @@ def obtener_respuesta_ai(
     print(ai_response)
     
     extracted = ai_response.get("extracted_data", {})
-    extracted = normalizar_extracciones(extracted, user_question)
+
+    extracted = normalizar_extracciones(
+        extracted,
+        user_question
+    )
+    
+    ai_response["extracted_data"] = extracted
+    
+    # Conservar las señales detectadas por la IA
+    ai_response["detected_signals"] = ai_response.get(
+        "detected_signals",
+        {}
+    )
     
     # NUEVO: Leer la inteligencia conversacional que devolvió el modelo
     intent = ai_response.get("intent", "proporcionar_dato")
